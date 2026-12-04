@@ -35,7 +35,7 @@ The validation-driver convention used by the current demo is described under [Da
 ```text
 .
 ├── README.md
-├── model.md                    # Mathematical formulation and derivation
+├── Kernel-Based MIMO Grey Hammerstein System Model.md                    # Mathematical formulation and derivation
 └── demo/
     ├── run_all.py              # Entry point for all seven runs
     ├── Operations.py           # Scaling, scenario execution, and evaluation
