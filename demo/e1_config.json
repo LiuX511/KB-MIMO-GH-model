@@ -1,0 +1,38 @@
+{
+  "cases": {
+    "power": {
+      "file": "input_data/power.xlsx",
+      "split": [17, 8, 7],
+      "variables": ["Residential_price", "Business_price", "Industry_price", "transport_price", "solar_production", "wind_production"],
+      "seed_base": 20261001
+    },
+    "oil": {
+      "file": "input_data/oil.xlsx",
+      "split": [19, 7, 7],
+      "variables": ["Landed Cost of Crude Oil Imports", "On-Highway Diesel Fuel Price", "Crude Oil Stocks", "Industrial_consumed", "Distillate Fuel Oil Stocks", "transport_cconsumed"],
+      "seed_base": 20271001
+    },
+    "numerical_example": {
+      "file": "input_data/numerical_example.xlsx",
+      "split": [14, 10, 6],
+      "variables": ["X1", "X2", "U2", "U3", "U4", "U5"],
+      "seed": 20261011,
+      "pso": {"ub": [500.0, 4.0]}
+    }
+  },
+  "scenarios": [
+    {"id": "S1_m2_n5", "m": 2},
+    {"id": "S2_m3_n4", "m": 3},
+    {"id": "S3_m4_n3", "m": 4}
+  ],
+  "pso": {
+    "lb": [10.0, 0.1],
+    "ub": [300.0, 4.0],
+    "population": 60,
+    "iterations": 120,
+    "omega": 0.729,
+    "c1": 1.49445,
+    "c2": 1.49445,
+    "restarts": 3
+  }
+}
