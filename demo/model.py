@@ -34,8 +34,6 @@ def time_response(A, B, x1_init, F_steps, H):
     invA = np.linalg.pinv(A)
     eye_m = np.eye(m)
 
-    # 相同的时间间隔在求和中会反复出现；每个间隔只计算一次矩阵指数。
-    # 这里不改变原时间响应公式，也不改变各项的累加顺序。
     full_exps = [expm(A * (k + 1)) for k in range(H)]
     half_exps = [expm(A * (k + 0.5)) for k in range(H)]
 
