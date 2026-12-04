@@ -1,44 +1,64 @@
-# KGHSM Code for Six Application Scenarios and the Numerical Example
+# KGHSM: Kernel-Based MIMO Grey Hammerstein System Model
 
-This folder contains the KGHSM source code, input data, configuration, and instructions for reproducing the results. The `e1_config.json` file defines the variable order, chronological data splits, and PSO settings. The model formulation is the same as that used in E1. Repeated matrix-exponential calculations in the time-response function are reused to reduce unnecessary computation.
+This repository shares **my own exploratory modeling idea** and a demonstration implementation of **KGHSM(1, m, n)**, a kernel-based multi-input multi-output grey Hammerstein system model for small-sample multivariate forecasting. The formulation and code reflect my current understanding and may contain errors or limitations. I am sharing them for discussion and experimentation, and welcome questions, critical feedback, and corrections.
 
-## Files
+The repository includes the mathematical formulation, two energy-market cases with three output configurations each, and an illustrative numerical example.
 
-| File | Purpose |
-|---|---|
-| `run_all.py` | Direct entry script that sequentially runs the six application scenarios and the numerical example. |
-| `Operations.py` | Functions for normalization, driver forecasting, hyperparameter selection, and single-scenario execution. |
-| `driver.py` | Forecasts the driving variables over the test period using GM(1,1). |
-| `model.py` | Implements KGHSM using the formulation and calculation steps adopted in E1. |
-| `optimization.py` | Implements the validation objective and PSO. |
-| `save_results.py` | Saves metrics, predictions, driving variables, and complete model parameters for each scenario. |
-| `e1_config.json` | Input configuration containing data paths, variable assignments, chronological splits, and PSO settings. |
-| `input_data/power.xlsx`, `input_data/oil.xlsx` | Input data for the two application cases. |
-| `input_data/numerical_example.xlsx` | Input data for the 30-period numerical example. |
+- [Model formulation and derivation](model.md): model definition, time response, primal and dual estimation, identifiability, kernel representation, driver forecasting, and hyperparameter optimization.
+- [Python demo](demo/): model implementation, input workbooks, configuration, and result export.
 
-The code requires Python with `numpy`, `scipy`, `pandas`, and `openpyxl`.
+## Model overview
 
-## Running the Code
+KGHSM combines first-order accumulated sequences, coupled linear dynamics, and a nonlinear external driving term:
 
-Run the following command in this folder:
+$$
+\frac{d\mathbf{X}^{(1)}(t)}{dt}
+=\mathbf{A}\mathbf{X}^{(1)}(t)
++\boldsymbol{f}\bigl(\mathbf{U}^{(1)}(t)\bigr)
++\mathbf{B}.
+$$
 
-```bash
-python run_all.py
+Here, **m** is the number of output sequences and **n − 1** is the number of external driving sequences. An RBF kernel represents the nonlinear driving function. Model coefficients are estimated by solving KKT linear systems, and particle swarm optimization (PSO) selects the regularization parameter `gamma` and kernel width `sigma`.
+
+The modeling procedure is:
+
+1. Normalize the sequences and calculate their first-order accumulations and background values.
+2. Construct the RBF Gram matrix and the KKT systems; estimate the coupling matrix, constant vector, and kernel coefficients.
+3. Select `gamma` and `sigma` using validation MAPE.
+4. Refit using the combined training and validation data, then forecast test-period drivers with GM(1,1).
+5. Evaluate the time response, restore the original sequences by differencing, and reverse normalization.
+
+The validation-driver convention used by the current demo is described under [Data use and implementation scope](#data-use-and-implementation-scope).
+
+## Repository structure
+
+```text
+.
+├── README.md
+├── model.md                    # Mathematical formulation and derivation
+└── demo/
+    ├── run_all.py              # Entry point for all seven runs
+    ├── Operations.py           # Scaling, scenario execution, and evaluation
+    ├── model.py                # RBF kernel, KKT estimation, and time response
+    ├── driver.py               # GM(1,1) driver forecasting
+    ├── optimization.py         # Validation objective and PSO
+    ├── save_results.py         # Excel, JSON, and model export
+    ├── e1_config.json          # Data assignments, splits, seeds, and PSO settings
+    └── input_data/
+        ├── power.xlsx
+        ├── oil.xlsx
+        └── numerical_example.xlsx
 ```
 
-For every scenario, PSO is rerun on the validation set to select the hyperparameters. Results are written to a newly created `result/` folder. If `result/` already exists, the program stops before execution to avoid overwriting previous results. To rerun the experiments, first back up and rename the existing `result/` folder, or change `RESULT_DIR` near the top of `run_all.py`.
+## Quick start
 
-The six application scenarios are saved under folders such as `result/power/S1_m2_n5/`. The numerical example is saved separately under `result/numerical_example/`. Each scenario contains:
+The demo uses Python with `numpy`, `scipy`, `pandas`, and `openpyxl`. From the repository root, install the dependencies and run:
 
-- `drivers.xlsx`: GM(1,1) forecasts of the test-period driving variables and the corresponding GM parameters;
-- `predictions.xlsx` and `metrics.xlsx`: large-training-set and test-set results from the final model;
-- `pso_convergence.xlsx`: the best validation objective recorded at every PSO iteration;
-- `parameters.json`, `model_details.xlsx`, and `model.pkl`: the selected gamma and sigma, PSO configuration, runtime, matrices A, B, Lambda, K, and L, normalization parameters, and the final fitted model.
+```bash
+python -m pip install numpy scipy pandas openpyxl
+python demo/run_all.py
+```
 
-The numerical example additionally saves `table11_stages.xlsx`, which contains the raw data, forecast driving variables, normalized data, accumulated data, background values, nonlinear terms, and final predictions. **The numerical example is provided solely to demonstrate the modeling procedure. Its test-period reference values are not independent experimental observations and must not be used as evidence of out-of-sample forecasting accuracy.**
+The script locates its configuration and data relative to `demo/run_all.py`. It runs the six application scenarios followed by the numerical example. Each run repeats PSO with the configured seeds, so the complete demo involves multiple optimization runs.
 
-The program selects hyperparameters on the validation set but does not save the detailed PSO restart records, pointwise validation-stage predictions and metrics, or another copy of the complete driver-augmented dataset.
-
-## Chronological Data Use
-
-For the power case, the small training, validation, and test sets contain 17, 8, and 7 observations, respectively. For the oil case, they contain 19, 7, and 7 observations. The numerical example uses a 14/10/6 split. The model is first fitted on the small training set, and the observed driving variables in the validation period are used to select gamma and sigma. After hyperparameter selection, the model is refitted on the combined small-training and validation data. GM(1,1) forecasts only the test-period driving variables, and the final model uses those forecast drivers to generate the test-period outputs. The upper bound of gamma is 500 for the numerical example and 300 for the two application cases.
+Results are created in **`demo/result/`**. If that directory already exists, the entry script raises `FileExistsError` before running any scenarios. To rerun, rename or move the previous result directory, or change `RESULT_DIR` in `demo/run_all.py`.
